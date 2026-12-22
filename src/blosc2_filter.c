@@ -128,13 +128,11 @@ const void *blosc2_get_filter_struct(void) {
         int _blosc2_major, _blosc2_minor;
         const char *_blosc2_version = blosc2_get_version_string();
 
-        /* Check for NULL version string */
-        if (_blosc2_version == NULL)
-            PUSH_ERR("blosc2_get_filter_struct", H5E_BADVALUE, "no blosc2 version string returned");
-
-        /* Parse major and minor versions */
-        if (sscanf(_blosc2_version, "%d.%d", &_blosc2_major, &_blosc2_minor) != 2)
-            PUSH_ERR("blosc2_get_filter_struct", H5E_BADVALUE, "invalid blosc2 version string");
+        /* Parse major and minor versions. If no version string returned or it does not parse
+         * correctly, fall back to non-threadsafe plugin. */
+        if (_blosc2_version == NULL ||
+            sscanf(_blosc2_version, "%d.%d", &_blosc2_major, &_blosc2_minor) != 2)
+            return (const void *)blosc2_H5Filter_v3_nots;
 
         /* Only support thread safety with blosc2 >= 3.6.0. Still use v3 struct and
          * H5Z_FEAT_FILTER_NO_H5_CALLS otherwise, so this filter can be called concurrently with
